@@ -1,0 +1,21 @@
+<svg preserveAspectRatio="none" width="100%" height="100%" overflow="visible" style="display: block;" viewBox="0 0 249.917 202.699" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Vector" filter="url(#filter0_d_3037_72445)">
+<path d="M38.7934 163.905L211.123 38.7934" stroke="url(#paint0_linear_3037_72445)" stroke-width="4" stroke-miterlimit="10" stroke-linecap="square"/>
+</g>
+<defs>
+<filter id="filter0_d_3037_72445" x="1.43051e-06" y="1.43051e-06" width="249.917" height="202.699" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset/>
+<feGaussianBlur stdDeviation="18"/>
+<feComposite in2="hardAlpha" operator="out"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0.360635 0 0 0 0 0.574413 0 0 0 0 0.974677 0 0 0 1 0"/>
+<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_3037_72445"/>
+<feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_3037_72445" result="shape"/>
+</filter>
+<linearGradient id="paint0_linear_3037_72445" x1="211.001" y1="38.3089" x2="41.6372" y2="163.903" gradientUnits="userSpaceOnUse">
+<stop stop-color="#269FDA"/>
+<stop offset="1" stop-color="#9EDFFF"/>
+</linearGradient>
+</defs>
+</svg>

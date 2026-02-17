@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Daflon - Flavonoids Animation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background-color: #1D2340;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+    .scene {
+      position: relative;
+      width: 420px;
+      height: 420px;
+    }
+    svg.main-svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    /* Star twinkle - mostly dim, brief bright burst (~12% of cycle) */
+    @keyframes twinkle1 {
+      0%, 100% { opacity: var(--min-o); r: var(--min-r); }
+      38% { opacity: var(--min-o); r: var(--min-r); }
+      48% { opacity: var(--max-o); r: var(--max-r); }
+      58% { opacity: var(--min-o); r: var(--min-r); }
+    }
+    @keyframes twinkle2 {
+      0%, 100% { opacity: var(--min-o); r: var(--min-r); }
+      25% { opacity: var(--min-o); r: var(--min-r); }
+      35% { opacity: var(--max-o); r: var(--max-r); }
+      45% { opacity: var(--min-o); r: var(--min-r); }
+    }
+    @keyframes twinkle3 {
+      0%, 100% { opacity: var(--min-o); r: var(--min-r); }
+      50% { opacity: var(--min-o); r: var(--min-r); }
+      60% { opacity: var(--max-o); r: var(--max-r); }
+      70% { opacity: var(--min-o); r: var(--min-r); }
+    }
+
+    #dot-ring circle {
+      will-change: opacity, r;
+    }
+
+    .flavonoid-label {
+      position: absolute;
+      top: -14px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: 'Barlow', sans-serif;
+      font-weight: 400;
+      font-size: 18px;
+      line-height: 26px;
+      color: white;
+      white-space: nowrap;
+      background: rgba(255, 255, 255, 0.2);
+      border-bottom: 3px solid #269FDA;
+      border-radius: 2px;
+      padding: 1px 6px 3px;
+      text-align: center;
+      opacity: 0;
+      transition: opacity 0.5s ease;
+      pointer-events: none;
+    }
+    .flavonoid-label.active {
+      opacity: 1;
+    }
+
+    .vertex-halo {
+      opacity: 0;
+      transition: opacity 0.5s ease-out;
+      pointer-events: none;
+    }
+    .vertex-halo.active {
+      opacity: 1;
+      transition: opacity 0.3s ease-out;
+    }
+  </style>
+</head>
+<body>
+  <div class="scene">
+    <svg class="main-svg" viewBox="0 0 420 420" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <!-- Glow filter for pentagon edges -->
+        <filter id="edgeGlow" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="blur1"/>
+          <feGaussianBlur in="SourceGraphic" stdDeviation="18" result="blur2"/>
+          <feMerge>
+            <feMergeNode in="blur2"/>
+            <feMergeNode in="blur1"/>
+            <feMergeNode in="SourceGraphic"/>
+          </feMerge>
+        </filter>
+
+        <!-- Glow filter for vertex dots -->
+        <filter id="vertexGlow" x="-800%" y="-800%" width="1700%" height="1700%">
+          <feGaussianBlur in="SourceAlpha" stdDeviation="9" result="blur1"/>
+          <feColorMatrix in="blur1" type="matrix"
+            values="0 0 0 0 0.15  0 0 0 0 0.21  0 0 0 0 0.61  0 0 0 0.5 0" result="shadow1"/>
+          <feGaussianBlur in="SourceAlpha" stdDeviation="8" result="blur2"/>
+          <feColorMatrix in="blur2" type="matrix"
+            values="0 0 0 0 0.15  0 0 0 0 0.62  0 0 0 0 0.85  0 0 0 0.55 0" result="shadow2"/>
+          <feGaussianBlur in="SourceGraphic" stdDeviation="2.5" result="innerGlow"/>
+          <feMerge>
+            <feMergeNode in="shadow1"/>
+            <feMergeNode in="shadow2"/>
+            <feMergeNode in="innerGlow"/>
+            <feMergeNode in="SourceGraphic"/>
+          </feMerge>
+        </filter>
+
+        <!-- Radial gradient for hover halo - white center fading out -->
+        <radialGradient id="haloGrad">
+          <stop offset="0%" stop-color="white" stop-opacity="0.95"/>
+          <stop offset="15%" stop-color="white" stop-opacity="0.7"/>
+          <stop offset="35%" stop-color="#cce8ff" stop-opacity="0.4"/>
+          <stop offset="60%" stop-color="#6ab4f5" stop-opacity="0.15"/>
+          <stop offset="100%" stop-color="#3a7bd5" stop-opacity="0"/>
+        </radialGradient>
+
+        <!-- Gradient for pentagon stroke -->
+        <linearGradient id="edgeGradLoop" gradientUnits="userSpaceOnUse" x1="61" y1="98" x2="382" y2="221">
+          <stop offset="0%" stop-color="#9EDFFF"/>
+          <stop offset="50%" stop-color="#269FDA"/>
+          <stop offset="100%" stop-color="#9EDFFF"/>
+        </linearGradient>
+
+        <!-- Vertex dot: bright white core with blue glow -->
+        <radialGradient id="vertexDotGrad">
+          <stop offset="0%" stop-color="white" stop-opacity="1"/>
+          <stop offset="40%" stop-color="#b8e4ff" stop-opacity="0.9"/>
+          <stop offset="100%" stop-color="#5cb8f0" stop-opacity="0"/>
+        </radialGradient>
+
+        <!-- Soft glow for dot ring background -->
+        <radialGradient id="ringGlow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="transparent"/>
+          <stop offset="40%" stop-color="transparent"/>
+          <stop offset="60%" stop-color="rgba(30,60,120,0.15)"/>
+          <stop offset="80%" stop-color="transparent"/>
+        </radialGradient>
+      </defs>
+
+      <!-- Dots / Constellation pattern (static, does not rotate) -->
+      <g id="dot-ring" fill="white" opacity="0.8">
+        <!-- Generated programmatically - ring of dots -->
+      </g>
+
+      <!-- Pentagon group - only edges and vertices rotate -->
+      <g id="pentagon-group" opacity="0.8">
+
+        <!-- Pentagon shape with rounded joins -->
+        <polygon id="pentagon-shape"
+          points="61,98 266,43 382,221 249,386 50,310"
+          fill="none"
+          stroke="url(#edgeGradLoop)"
+          stroke-width="4"
+          stroke-linejoin="round"
+          stroke-linecap="round"
+          filter="url(#edgeGlow)"/>
+
+        <!-- Vertex hover halos (radial gradient circles) -->
+        <g id="vertex-halos">
+          <circle class="vertex-halo" data-index="0" cx="61" cy="98" r="60" fill="url(#haloGrad)"/>
+          <circle class="vertex-halo" data-index="1" cx="266" cy="43" r="60" fill="url(#haloGrad)"/>
+          <circle class="vertex-halo" data-index="2" cx="382" cy="221" r="60" fill="url(#haloGrad)"/>
+          <circle class="vertex-halo" data-index="3" cx="249" cy="386" r="60" fill="url(#haloGrad)"/>
+          <circle class="vertex-halo" data-index="4" cx="50" cy="310" r="60" fill="url(#haloGrad)"/>
+        </g>
+
+        <!-- Vertex dots: bright point at each corner -->
+        <g id="vertex-dots">
+          <circle class="vertex-visual" data-index="0" cx="61" cy="98" r="8" fill="url(#vertexDotGrad)"/>
+          <circle class="vertex-visual" data-index="1" cx="266" cy="43" r="8" fill="url(#vertexDotGrad)"/>
+          <circle class="vertex-visual" data-index="2" cx="382" cy="221" r="8" fill="url(#vertexDotGrad)"/>
+          <circle class="vertex-visual" data-index="3" cx="249" cy="386" r="8" fill="url(#vertexDotGrad)"/>
+          <circle class="vertex-visual" data-index="4" cx="50" cy="310" r="8" fill="url(#vertexDotGrad)"/>
+        </g>
+
+        <!-- Vertex hit areas (invisible, larger for interaction) -->
+        <g id="vertex-hitareas">
+          <circle class="vertex-hit" data-index="0" cx="61" cy="98" r="25" fill="transparent" cursor="pointer"/>
+          <circle class="vertex-hit" data-index="1" cx="266" cy="43" r="25" fill="transparent" cursor="pointer"/>
+          <circle class="vertex-hit" data-index="2" cx="382" cy="221" r="25" fill="transparent" cursor="pointer"/>
+          <circle class="vertex-hit" data-index="3" cx="249" cy="386" r="25" fill="transparent" cursor="pointer"/>
+          <circle class="vertex-hit" data-index="4" cx="50" cy="310" r="25" fill="transparent" cursor="pointer"/>
+        </g>
+      </g>
+    </svg>
+    <!-- Flavonoid name labels - only the active (top) one is visible -->
+    <div class="flavonoid-label" data-index="0">Isorhoifolin</div>
+    <div class="flavonoid-label" data-index="1">Diosmin</div>
+    <div class="flavonoid-label" data-index="2">Hesperidin</div>
+    <div class="flavonoid-label" data-index="3">Diosmetin</div>
+    <div class="flavonoid-label" data-index="4">Linarin</div>
+  </div>
+
+  <script>
+    // ── Pentagon rotation interaction ──────────────────────────
+    const pentagonGroup = document.getElementById('pentagon-group');
+    const vertexVisuals = document.querySelectorAll('.vertex-visual');
+    const vertexHits = document.querySelectorAll('.vertex-hit');
+
+    // Vertex coordinates
+    const vertices = [
+      { x: 61, y: 98 },
+      { x: 266, y: 43 },
+      { x: 382, y: 221 },
+      { x: 249, y: 386 },
+      { x: 50, y: 310 },
+    ];
+    const center = { x: 210, y: 210 };
+
+    // Compute angle of each vertex from center (degrees, 0 = right, CW)
+    function vertexAngle(v) {
+      return Math.atan2(v.y - center.y, v.x - center.x) * (180 / Math.PI);
+    }
+
+    // ── Label management ────────────────────────────────────
+    const labels = document.querySelectorAll('.flavonoid-label');
+    let activeVertexIndex = -1; // No label shown initially
+
+    function setActiveLabel(index) {
+      labels.forEach(l => l.classList.remove('active'));
+      if (index >= 0) labels[index].classList.add('active');
+      activeVertexIndex = index;
+    }
+
+    // Track cumulative rotation to always pick shortest path
+    let currentRotation = 0;
+
+    function rotateToVertex(index) {
+      if (index === activeVertexIndex) return;
+
+      const angle = vertexAngle(vertices[index]);
+      // Target: bring this vertex to top (-90°)
+      const targetOffset = -90 - angle;
+      // Find shortest rotation from current position
+      let delta = targetOffset - currentRotation;
+      // Normalize delta to [-180, 180]
+      delta = ((delta + 180) % 360 + 360) % 360 - 180;
+      currentRotation += delta;
+
+      // Fade out current label immediately
+      if (activeVertexIndex >= 0) labels[activeVertexIndex].classList.remove('active');
+
+      pentagonGroup.style.transition = 'transform 1.8s cubic-bezier(0.18, 0.5, 0.35, 1)';
+      pentagonGroup.style.transformOrigin = `${center.x}px ${center.y}px`;
+      pentagonGroup.style.transform = `rotate(${currentRotation}deg)`;
+
+      // Fade in new label near end of rotation
+      setTimeout(() => {
+        setActiveLabel(index);
+      }, 1200);
+    }
+
+    // ── Hover: halo glow effect ───────────────────────────────
+    const vertexHalos = document.querySelectorAll('.vertex-halo');
+
+    vertexHits.forEach((hit) => {
+      const idx = parseInt(hit.dataset.index);
+      const halo = vertexHalos[idx];
+
+      hit.addEventListener('mouseenter', () => {
+        halo.classList.add('active');
+      });
+
+      hit.addEventListener('mouseleave', () => {
+        halo.classList.remove('active');
+      });
+
+      hit.addEventListener('click', () => {
+        rotateToVertex(idx);
+      });
+    });
+
+    // ── Generate dot ring pattern ─────────────────────────────
+    const dotRing = document.getElementById('dot-ring');
+    const cx = 210, cy = 210;
+
+    // Seeded random for consistent output
+    let seed = 42;
+    function seededRandom() {
+      seed = (seed * 16807 + 0) % 2147483647;
+      return (seed - 1) / 2147483646;
+    }
+
+    const twinkleNames = ['twinkle1', 'twinkle2', 'twinkle3'];
+
+    function addDot(x, y, r, opacity) {
+      const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      circle.setAttribute('cx', x.toFixed(1));
+      circle.setAttribute('cy', y.toFixed(1));
+      circle.setAttribute('r', r.toFixed(2));
+      circle.setAttribute('fill', 'white');
+      circle.setAttribute('opacity', opacity.toFixed(2));
+
+      // Twinkle: each dot gets a random duration, delay and animation variant
+      const duration = 8 + seededRandom() * 14;        // 8s – 22s (slower breathing)
+      const delay = seededRandom() * -22;               // negative = already mid-cycle
+      const dimFactor = 0.05 + seededRandom() * 0.25;   // dims to 5-30% (deeper fade = more sparkle)
+      const shrinkFactor = 0.5 + seededRandom() * 0.35; // shrinks to 50-85%
+      const anim = twinkleNames[Math.floor(seededRandom() * 3)];
+
+      const burstOpacity = Math.min(1, opacity * (1.3 + seededRandom() * 0.7)); // 130-200% of base, capped at 1
+      const burstRadius = r * (1.15 + seededRandom() * 0.35);                  // 115-150% of base
+
+      circle.style.setProperty('--base-o', opacity.toFixed(2));
+      circle.style.setProperty('--min-o', (opacity * dimFactor).toFixed(2));
+      circle.style.setProperty('--max-o', burstOpacity.toFixed(2));
+      circle.style.setProperty('--base-r', r.toFixed(2));
+      circle.style.setProperty('--min-r', (r * shrinkFactor).toFixed(2));
+      circle.style.setProperty('--max-r', burstRadius.toFixed(2));
+      circle.style.animation = `${anim} ${duration.toFixed(1)}s ease-in-out ${delay.toFixed(1)}s infinite`;
+
+      dotRing.appendChild(circle);
+    }
+
+    // Dense ring of dots - inner radius ~90, outer ~170
+    // Concentrated distribution that's denser at the ring band
+    const innerR = 88;
+    const outerR = 168;
+    const ringMid = (innerR + outerR) / 2;
+    const ringWidth = outerR - innerR;
+
+    // Layer 1: Many tiny dots (background texture)
+    for (let i = 0; i < 250; i++) {
+      const angle = seededRandom() * Math.PI * 2;
+      // Gaussian-ish distribution centered on ring
+      const spread = (seededRandom() + seededRandom() + seededRandom()) / 3; // central tendency
+      const r = innerR + ringWidth * spread;
+      const x = cx + Math.cos(angle) * r;
+      const y = cy + Math.sin(angle) * r;
+      const dotR = 0.5 + seededRandom() * 1.0;
+      addDot(x, y, dotR, 0.5 + seededRandom() * 0.5);
+    }
+
+    // Layer 2: Small dots
+    for (let i = 0; i < 120; i++) {
+      const angle = seededRandom() * Math.PI * 2;
+      const spread = (seededRandom() + seededRandom()) / 2;
+      const r = innerR + ringWidth * spread;
+      const x = cx + Math.cos(angle) * r;
+      const y = cy + Math.sin(angle) * r;
+      const dotR = 1.0 + seededRandom() * 1.5;
+      addDot(x, y, dotR, 0.7 + seededRandom() * 0.3);
+    }
+
+    // Layer 3: Medium dots
+    for (let i = 0; i < 50; i++) {
+      const angle = seededRandom() * Math.PI * 2;
+      const spread = (seededRandom() + seededRandom()) / 2;
+      const r = innerR + ringWidth * spread;
+      const x = cx + Math.cos(angle) * r;
+      const y = cy + Math.sin(angle) * r;
+      const dotR = 2.0 + seededRandom() * 2.5;
+      addDot(x, y, dotR, 0.8 + seededRandom() * 0.2);
+    }
+
+    // Layer 4: Large accent dots (sparse)
+    for (let i = 0; i < 20; i++) {
+      const angle = seededRandom() * Math.PI * 2;
+      const spread = (seededRandom() + seededRandom()) / 2;
+      const r = innerR + ringWidth * spread;
+      const x = cx + Math.cos(angle) * r;
+      const y = cy + Math.sin(angle) * r;
+      const dotR = 3.5 + seededRandom() * 3.5;
+      addDot(x, y, dotR, 0.85 + seededRandom() * 0.15);
+    }
+
+    // Layer 5: Scattered outlier dots (outside/inside the main ring)
+    for (let i = 0; i < 40; i++) {
+      const angle = seededRandom() * Math.PI * 2;
+      const r = (innerR * 0.6) + seededRandom() * (outerR * 1.15 - innerR * 0.6);
+      const x = cx + Math.cos(angle) * r;
+      const y = cy + Math.sin(angle) * r;
+      const dotR = 0.4 + seededRandom() * 0.8;
+      addDot(x, y, dotR, 0.3 + seededRandom() * 0.4);
+    }
+  </script>
+</body>
+</html>
