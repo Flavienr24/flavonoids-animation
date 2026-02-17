@@ -85,6 +85,63 @@
       opacity: 1;
       transition: opacity 0.3s ease-out;
     }
+
+    /* ── Affordance: pulsing rings around vertices ── */
+    @keyframes pulseRing {
+      0%, 100% { r: 14; opacity: 0.6; }
+      50% { r: 22; opacity: 0.15; }
+    }
+    @keyframes pulseRing2 {
+      0%, 100% { r: 18; opacity: 0.35; }
+      50% { r: 28; opacity: 0.05; }
+    }
+    .vertex-pulse-ring {
+      fill: none;
+      stroke: #5cb8f0;
+      stroke-width: 1.2;
+      pointer-events: none;
+      animation: pulseRing 2.8s ease-in-out infinite;
+      transition: opacity 1.2s ease;
+    }
+    .vertex-pulse-ring.outer {
+      stroke: #269FDA;
+      stroke-width: 0.8;
+      animation: pulseRing2 2.8s ease-in-out infinite;
+      animation-delay: -0.6s;
+    }
+
+    /* ── Affordance: rotating arrows around pentagon ── */
+    @keyframes orbitArrows {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    @keyframes arrowPulse {
+      0%, 100% { opacity: 0.5; }
+      50% { opacity: 0.9; }
+    }
+    #scroll-arrows {
+      pointer-events: none;
+      animation: orbitArrows 28s linear infinite;
+      transform-origin: 210px 210px;
+    }
+    #scroll-arrows path {
+      animation: arrowPulse 3s ease-in-out infinite;
+    }
+
+    /* ── Affordance: hide orbiting arrows after first interaction ── */
+    .affordance-arrows {
+      transition: opacity 1.5s ease;
+    }
+    .scene.interacted .affordance-arrows {
+      opacity: 0 !important;
+      pointer-events: none;
+    }
+
+    /* ── Pulse rings: hide only the active vertex's rings ── */
+    .vertex-pulse-ring.hidden {
+      opacity: 0 !important;
+      transition: opacity 0.5s ease;
+    }
   </style>
 </head>
 <body>
@@ -187,6 +244,20 @@
           <circle class="vertex-visual" data-index="4" cx="50" cy="310" r="8" fill="url(#vertexDotGrad)"/>
         </g>
 
+        <!-- Affordance: pulsing rings around each vertex -->
+        <g id="vertex-pulse-rings">
+          <circle class="vertex-pulse-ring" cx="61" cy="98"/>
+          <circle class="vertex-pulse-ring outer" cx="61" cy="98"/>
+          <circle class="vertex-pulse-ring" cx="266" cy="43"/>
+          <circle class="vertex-pulse-ring outer" cx="266" cy="43"/>
+          <circle class="vertex-pulse-ring" cx="382" cy="221"/>
+          <circle class="vertex-pulse-ring outer" cx="382" cy="221"/>
+          <circle class="vertex-pulse-ring" cx="249" cy="386"/>
+          <circle class="vertex-pulse-ring outer" cx="249" cy="386"/>
+          <circle class="vertex-pulse-ring" cx="50" cy="310"/>
+          <circle class="vertex-pulse-ring outer" cx="50" cy="310"/>
+        </g>
+
         <!-- Vertex hit areas (invisible, larger for interaction) -->
         <g id="vertex-hitareas">
           <circle class="vertex-hit" data-index="0" cx="61" cy="98" r="25" fill="transparent" cursor="pointer"/>
@@ -195,6 +266,13 @@
           <circle class="vertex-hit" data-index="3" cx="249" cy="386" r="25" fill="transparent" cursor="pointer"/>
           <circle class="vertex-hit" data-index="4" cx="50" cy="310" r="25" fill="transparent" cursor="pointer"/>
         </g>
+      </g>
+      <!-- Affordance: slow-orbiting arrow hints (outside pentagon-group, don't rotate with it) -->
+      <g id="scroll-arrows" class="affordance-arrows" opacity="0.45">
+        <!-- 3 small chevron arrows placed around the ring, pointing inward -->
+        <path d="M 210 52 l -6 -10 l 6 5 l 6 -5 z" fill="#9EDFFF" style="animation-delay: 0s;"/>
+        <path d="M 355 310 l 10 -6 l -5 6 l 5 6 z" fill="#9EDFFF" style="animation-delay: -1s;"/>
+        <path d="M 65 310 l -10 -6 l 5 6 l -5 6 z" fill="#9EDFFF" style="animation-delay: -2s;"/>
       </g>
     </svg>
     <!-- Flavonoid name labels - only the active (top) one is visible -->
@@ -228,7 +306,7 @@
 
     // ── Label management ────────────────────────────────────
     const labels = document.querySelectorAll('.flavonoid-label');
-    let activeVertexIndex = -1; // No label shown initially
+    let activeVertexIndex = -1;
 
     function setActiveLabel(index) {
       labels.forEach(l => l.classList.remove('active'));
@@ -236,8 +314,30 @@
       activeVertexIndex = index;
     }
 
-    // Track cumulative rotation to always pick shortest path
-    let currentRotation = 0;
+    // Start with vertex 1 (Diosmin) at the top
+    const initialAngle = vertexAngle(vertices[1]);
+    let currentRotation = -90 - initialAngle;
+    pentagonGroup.style.transformOrigin = `${center.x}px ${center.y}px`;
+    pentagonGroup.style.transform = `rotate(${currentRotation}deg)`;
+    setActiveLabel(1);
+
+    // Pulse rings - 2 per vertex (inner + outer)
+    const pulseRings = document.querySelectorAll('.vertex-pulse-ring');
+
+    function updatePulseRings(activeIdx) {
+      pulseRings.forEach((ring) => {
+        // Each vertex has 2 rings (index 0,1 = vertex 0; index 2,3 = vertex 1; etc.)
+        const vertexIdx = Math.floor([...pulseRings].indexOf(ring) / 2);
+        if (vertexIdx === activeIdx) {
+          ring.classList.add('hidden');
+        } else {
+          ring.classList.remove('hidden');
+        }
+      });
+    }
+
+    // Hide pulse rings on initial active vertex
+    updatePulseRings(1);
 
     function rotateToVertex(index) {
       if (index === activeVertexIndex) return;
@@ -253,6 +353,9 @@
 
       // Fade out current label immediately
       if (activeVertexIndex >= 0) labels[activeVertexIndex].classList.remove('active');
+
+      // Hide pulse rings on selected vertex, show on others
+      updatePulseRings(index);
 
       pentagonGroup.style.transition = 'transform 1.8s cubic-bezier(0.18, 0.5, 0.35, 1)';
       pentagonGroup.style.transformOrigin = `${center.x}px ${center.y}px`;
@@ -387,6 +490,57 @@
       const dotR = 0.4 + seededRandom() * 0.8;
       addDot(x, y, dotR, 0.3 + seededRandom() * 0.4);
     }
+
+    // ── Affordance: scroll-triggered gentle rotation ──────────
+    const scene = document.querySelector('.scene');
+    let scrollRotation = 0;
+    let scrollTimeout = null;
+    let hasInteracted = false;
+
+    scene.addEventListener('wheel', (e) => {
+      e.preventDefault();
+
+      // Apply a gentle nudge rotation (subtle, not full vertex snap)
+      const nudge = e.deltaY > 0 ? 3 : -3;
+      scrollRotation += nudge;
+
+      // Smooth micro-rotation - fast, no easing delay
+      pentagonGroup.style.transition = 'transform 0.4s cubic-bezier(0.25, 0.1, 0.25, 1)';
+      pentagonGroup.style.transformOrigin = `${center.x}px ${center.y}px`;
+      pentagonGroup.style.transform = `rotate(${currentRotation + scrollRotation}deg)`;
+
+      // Spring back after scrolling stops
+      clearTimeout(scrollTimeout);
+      scrollTimeout = setTimeout(() => {
+        scrollRotation = 0;
+        pentagonGroup.style.transition = 'transform 0.8s cubic-bezier(0.25, 0.1, 0.25, 1)';
+        pentagonGroup.style.transform = `rotate(${currentRotation}deg)`;
+      }, 600);
+
+      // Mark as interacted to fade out hints
+      if (!hasInteracted) {
+        hasInteracted = true;
+        scene.classList.add('interacted');
+      }
+    }, { passive: false });
+
+    // Also hide affordance hints on first click
+    vertexHits.forEach((hit) => {
+      hit.addEventListener('click', () => {
+        if (!hasInteracted) {
+          hasInteracted = true;
+          scene.classList.add('interacted');
+        }
+      });
+    });
+
+    // Stagger pulse ring animations for visual variety
+    document.querySelectorAll('.vertex-pulse-ring:not(.outer)').forEach((ring, i) => {
+      ring.style.animationDelay = `${i * -0.5}s`;
+    });
+    document.querySelectorAll('.vertex-pulse-ring.outer').forEach((ring, i) => {
+      ring.style.animationDelay = `${i * -0.5 - 0.3}s`;
+    });
   </script>
 </body>
 </html>
